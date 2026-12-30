@@ -1,0 +1,1793 @@
+<!DOCTYPE html>
+<html lang="ja">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no, viewport-fit=cover" />
+  <title>ほっこり島 - 島暮らしスローライフ</title>
+  <!-- Tailwind CSS -->
+  <script src="https://cdn.tailwindcss.com"></script>
+  <!-- Three.js -->
+  <script src="https://cdnjs.cloudflare.com/ajax/libs/three.js/r128/three.min.js"></script>
+  <!-- Google Fonts: Rounded M+ 1c / M PLUS Rounded 1c -->
+  <link rel="preconnect" href="https://fonts.googleapis.com">
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+  <link href="https://fonts.googleapis.com/css2?family=M+PLUS+Rounded+1c:wght@400;700;800&display=swap" rel="stylesheet">
+  <style>
+    * {
+      box-sizing: border-box;
+      user-select: none;
+      -webkit-user-select: none;
+      -webkit-touch-callout: none;
+      font-family: 'M PLUS Rounded 1c', sans-serif;
+    }
+    html, body {
+      margin: 0;
+      padding: 0;
+      width: 100%;
+      height: 100%;
+      overflow: hidden;
+      background: #87CEEB;
+      touch-action: none;
+    }
+    #game-canvas {
+      position: fixed;
+      inset: 0;
+      width: 100vw;
+      height: 100vh;
+      display: block;
+      z-index: 1;
+    }
+    .ui-layer {
+      position: fixed;
+      inset: 0;
+      z-index: 10;
+      pointer-events: none;
+    }
+    .pointer-auto {
+      pointer-events: auto;
+    }
+    /* かわいいポップなUIパネル */
+    .ac-panel {
+      background: rgba(255, 250, 235, 0.94);
+      border: 4px solid #E6D5B8;
+      border-radius: 28px;
+      box-shadow: 0 8px 0 rgba(163, 134, 92, 0.35), 0 12px 24px rgba(0, 0, 0, 0.15);
+      color: #5C4B3B;
+    }
+    .ac-btn {
+      background: linear-gradient(180deg, #7FD67E 0%, #58B957 100%);
+      border: 3px solid #FFFFFF;
+      color: #FFFFFF;
+      border-radius: 9999px;
+      box-shadow: 0 4px 0 #3E8E41, 0 6px 12px rgba(0,0,0,0.18);
+      transition: transform 0.08s ease, box-shadow 0.08s ease;
+      font-weight: 800;
+      cursor: pointer;
+    }
+    .ac-btn:active {
+      transform: translateY(3px);
+      box-shadow: 0 1px 0 #3E8E41, 0 2px 6px rgba(0,0,0,0.15);
+    }
+    .ac-btn-yellow {
+      background: linear-gradient(180deg, #FFE066 0%, #F5B700 100%);
+      box-shadow: 0 4px 0 #C48F00, 0 6px 12px rgba(0,0,0,0.18);
+      color: #5C4B3B;
+    }
+    .ac-btn-blue {
+      background: linear-gradient(180deg, #6EC6FF 0%, #2998FF 100%);
+      box-shadow: 0 4px 0 #1A6EC2, 0 6px 12px rgba(0,0,0,0.18);
+    }
+    .ac-btn-pink {
+      background: linear-gradient(180deg, #FF9EBB 0%, #FF6B98 100%);
+      box-shadow: 0 4px 0 #C9406C, 0 6px 12px rgba(0,0,0,0.18);
+    }
+    .ac-btn-cream {
+      background: #FFFDF7;
+      border: 3px solid #E6D5B8;
+      color: #5C4B3B;
+      box-shadow: 0 4px 0 #D4C09E;
+    }
+    /* 仮想ジョイスティック */
+    #joystick-zone {
+      position: fixed;
+      left: 20px;
+      bottom: 24px;
+      width: 124px;
+      height: 124px;
+      border-radius: 50%;
+      background: rgba(255, 255, 255, 0.28);
+      border: 3px solid rgba(255, 255, 255, 0.65);
+      backdrop-filter: blur(4px);
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      pointer-events: auto;
+      touch-action: none;
+    }
+    #joystick-knob {
+      width: 54px;
+      height: 54px;
+      border-radius: 50%;
+      background: radial-gradient(circle at 35% 35%, #FFFFFF, #FFEFC2);
+      border: 3px solid #E6D5B8;
+      box-shadow: 0 4px 10px rgba(0,0,0,0.2);
+      transform: translate(0px, 0px);
+      pointer-events: none;
+    }
+    /* 会話バルーン */
+    .speech-bubble {
+      background: #FFFDF5;
+      border: 4px solid #E8D7B5;
+      border-radius: 32px;
+      box-shadow: 0 8px 0 rgba(160,130,90,0.25), 0 12px 24px rgba(0,0,0,0.18);
+    }
+    .name-tag {
+      background: #FF9EBB;
+      color: white;
+      border: 3px solid #fff;
+      border-radius: 9999px;
+      box-shadow: 0 3px 0 rgba(180,60,90,0.3);
+    }
+    /* アニメーション */
+    @keyframes floatSlow {
+      0%, 100% { transform: translateY(0px); }
+      50% { transform: translateY(-6px); }
+    }
+    .float-slow { animation: floatSlow 3s ease-in-out infinite; }
+    @keyframes popIn {
+      0% { transform: scale(0.85); opacity: 0; }
+      100% { transform: scale(1); opacity: 1; }
+    }
+    .pop-in { animation: popIn 0.22s cubic-bezier(0.34, 1.56, 0.64, 1) forwards; }
+    /* カスタムスクロールバー */
+    .cute-scroll::-webkit-scrollbar { width: 6px; }
+    .cute-scroll::-webkit-scrollbar-track { background: rgba(230,213,184,0.3); border-radius: 999px; }
+    .cute-scroll::-webkit-scrollbar-thumb { background: #CBB38A; border-radius: 999px; }
+  </style>
+</head>
+<body>
+
+  <!-- 3D描画キャンバス -->
+  <canvas id="game-canvas"></canvas>
+
+  <!-- トースト通知 -->
+  <div id="toast-container" class="fixed top-16 left-1/2 -translate-x-1/2 z-50 flex flex-col items-center gap-2 pointer-events-none"></div>
+
+  <!-- ========================================================= -->
+  <!-- 1. タイトル画面 -->
+  <!-- ========================================================= -->
+  <div id="screen-title" class="fixed inset-0 z-40 flex flex-col items-center justify-center p-6 pointer-auto"
+       style="background: radial-gradient(circle at 50% 35%, rgba(255,253,240,0.35), rgba(86,184,218,0.45)); backdrop-filter: blur(2px);">
+    <div class="float-slow text-center mb-8">
+      <div class="inline-block px-5 py-1.5 rounded-full bg-white/90 text-emerald-600 font-extrabold text-sm tracking-widest shadow mb-3 border-2 border-emerald-200">
+        🏝️ スローライフ・シミュレーション
+      </div>
+      <h1 class="text-5xl sm:text-6xl font-extrabold text-white drop-shadow-[0_6px_0_#3E8E41]" style="letter-spacing: 0.06em;">
+        ほっこり島
+      </h1>
+      <p class="text-white font-bold text-base sm:text-lg mt-2 drop-shadow">
+        どうぶつたちと過ごす、やさしい無人島ぐらし
+      </p>
+    </div>
+
+    <div class="flex flex-col gap-4 w-full max-w-xs">
+      <button id="btn-continue" class="ac-btn py-4 text-xl hidden" onclick="continueGame()">
+        つづきから遊ぶ
+      </button>
+      <button id="btn-new-game" class="ac-btn ac-btn-yellow py-4 text-xl" onclick="openCharCreate()">
+        あたらしく移住する
+      </button>
+      <button id="btn-manual" class="ac-btn ac-btn-cream py-3 text-base" onclick="openModal('manual')">
+        📖 あそびかた（説明書）
+      </button>
+    </div>
+    <p class="mt-6 text-white/95 text-xs font-extrabold drop-shadow tracking-wide">
+      Created by Yasuhiro Suzuki with Gemini
+    </p>
+    <p class="mt-1.5 text-white/90 text-xs font-bold drop-shadow">
+      ※ 音声はスタートボタンを押すと優しく流れます
+    </p>
+  </div>
+
+  <!-- ========================================================= -->
+  <!-- 2. キャラクター作成画面 -->
+  <!-- ========================================================= -->
+  <div id="screen-create" class="fixed inset-0 z-40 hidden items-center justify-center p-4 pointer-auto"
+       style="background: rgba(92, 75, 59, 0.45); backdrop-filter: blur(6px);">
+    <div class="ac-panel pop-in w-full max-w-md p-6">
+      <h2 class="text-2xl font-extrabold text-center mb-4">✈️ 移住の手続き</h2>
+      <div class="space-y-4">
+        <div>
+          <label class="block text-sm font-bold mb-1">おなまえ</label>
+          <input id="input-player-name" type="text" maxlength="8" value="そら"
+                 class="w-full px-4 py-2.5 rounded-2xl border-3 border-[#E6D5B8] bg-white font-bold text-lg focus:outline-none focus:border-emerald-400" />
+        </div>
+        <div>
+          <label class="block text-sm font-bold mb-1">島のなまえ</label>
+          <input id="input-island-name" type="text" maxlength="10" value="ほっこり島"
+                 class="w-full px-4 py-2.5 rounded-2xl border-3 border-[#E6D5B8] bg-white font-bold text-lg focus:outline-none focus:border-emerald-400" />
+        </div>
+        <div>
+          <label class="block text-sm font-bold mb-1">髪の色</label>
+          <div id="hair-colors" class="flex gap-2 flex-wrap"></div>
+        </div>
+        <div>
+          <label class="block text-sm font-bold mb-1">お洋服の色</label>
+          <div id="shirt-colors" class="flex gap-2 flex-wrap"></div>
+        </div>
+      </div>
+      <div class="flex gap-3 mt-6">
+        <button class="ac-btn ac-btn-cream flex-1 py-3" onclick="backToTitle()">もどる</button>
+        <button class="ac-btn flex-1 py-3 text-lg" onclick="startNewGame()">島へ出発！</button>
+      </div>
+    </div>
+  </div>
+
+  <!-- ========================================================= -->
+  <!-- 3. メインHUD（島のメイン画面 & 自宅室内共通） -->
+  <!-- ========================================================= -->
+  <div id="screen-hud" class="ui-layer hidden">
+    <!-- 左上: 日時・季節・天候・所持金 -->
+    <div class="fixed top-3 left-3 flex flex-col gap-1.5 pointer-auto">
+      <div class="ac-panel px-3.5 py-1.5 flex items-center gap-2 text-sm font-extrabold">
+        <span id="hud-weather-icon">☀️</span>
+        <span id="hud-time">12:00</span>
+        <span class="text-xs px-2 py-0.5 rounded-full bg-amber-100 text-amber-800" id="hud-season">春</span>
+      </div>
+      <div class="ac-panel px-3.5 py-1 flex items-center gap-1.5 text-sm font-extrabold">
+        <span class="text-amber-500">💰</span>
+        <span id="hud-bells">500</span>
+        <span class="text-xs text-[#8C7A68]">ベル</span>
+      </div>
+    </div>
+
+    <!-- 右上: 各種メニューボタン -->
+    <div class="fixed top-3 right-3 flex items-center gap-2 pointer-auto">
+      <button onclick="openModal('bag')" class="ac-btn ac-btn-cream w-12 h-12 flex items-center justify-center text-xl" title="持ち物">🎒</button>
+      <button onclick="openModal('map')" class="ac-btn ac-btn-cream w-12 h-12 flex items-center justify-center text-xl" title="マップ">🗺️</button>
+      <button onclick="toggleDecorateMode()" id="btn-decorate-toggle" class="ac-btn ac-btn-cream w-12 h-12 flex items-center justify-center text-xl" title="島づくり">🪑</button>
+      <button onclick="openModal('settings')" class="ac-btn ac-btn-cream w-12 h-12 flex items-center justify-center text-xl" title="設定">⚙️</button>
+    </div>
+
+    <!-- 室内のときの出口ボタン -->
+    <div id="indoor-banner" class="hidden fixed top-20 left-1/2 -translate-x-1/2 pointer-auto">
+      <button onclick="exitHouse()" class="ac-btn ac-btn-pink px-5 py-2 text-sm">
+        🚪 島へ出る
+      </button>
+    </div>
+
+    <!-- 家具配置モード中のバー -->
+    <div id="decorate-bar" class="hidden fixed bottom-36 left-1/2 -translate-x-1/2 ac-panel px-4 py-2.5 flex items-center gap-3 pointer-auto max-w-[92vw] overflow-x-auto cute-scroll">
+      <span class="text-xs font-extrabold whitespace-nowrap">配置するものを選択：</span>
+      <div id="decorate-items" class="flex gap-2"></div>
+      <button onclick="toggleDecorateMode()" class="ac-btn ac-btn-pink px-3 py-1.5 text-xs whitespace-nowrap">終了</button>
+    </div>
+
+    <!-- 釣り中ステータス表示 -->
+    <div id="fishing-indicator" class="hidden fixed top-1/3 left-1/2 -translate-x-1/2 pointer-events-none">
+      <div class="ac-panel px-5 py-2 text-lg font-extrabold text-sky-700 animate-bounce" id="fishing-text">
+        ウキをみまもり中...
+      </div>
+    </div>
+
+    <!-- 左下: 仮想ジョイスティック -->
+    <div id="joystick-zone">
+      <div id="joystick-knob"></div>
+    </div>
+
+    <!-- 右下: アクションボタン群 -->
+    <div class="fixed right-4 bottom-6 flex flex-col items-end gap-3 pointer-auto">
+      <!-- 道具切り替え -->
+      <div class="flex gap-2">
+        <button id="tool-hand" onclick="selectTool('hand')" class="ac-btn ac-btn-cream w-11 h-11 text-lg" title="すで">✋</button>
+        <button id="tool-rod" onclick="selectTool('rod')" class="ac-btn ac-btn-cream w-11 h-11 text-lg" title="つりざお">🎣</button>
+        <button id="tool-net" onclick="selectTool('net')" class="ac-btn ac-btn-cream w-11 h-11 text-lg" title="むしあみ">🦋</button>
+      </div>
+      <!-- メインアクションボタン -->
+      <button id="btn-action" onclick="performAction()" class="ac-btn w-20 h-20 text-3xl flex flex-col items-center justify-center leading-none">
+        <span id="action-icon">✨</span>
+        <span id="action-label" class="text-[10px] mt-1 font-extrabold">しらべる</span>
+      </button>
+    </div>
+  </div>
+
+  <!-- ========================================================= -->
+  <!-- 4. 会話画面 -->
+  <!-- ========================================================= -->
+  <div id="screen-dialog" class="hidden fixed inset-x-0 bottom-6 z-40 px-4 flex justify-center pointer-auto">
+    <div class="w-full max-w-xl relative pop-in">
+      <div class="name-tag inline-block px-5 py-1 text-base font-extrabold absolute -top-4 left-6 z-10" id="dialog-name">
+        キャラ名
+      </div>
+      <div class="speech-bubble p-6 pt-7 min-h-[130px] flex flex-col justify-between">
+        <p id="dialog-text" class="text-base sm:text-lg font-bold leading-relaxed text-[#5C4B3B]"></p>
+        <div id="dialog-choices" class="flex flex-wrap gap-2 mt-4 justify-end"></div>
+      </div>
+    </div>
+  </div>
+
+  <!-- ========================================================= -->
+  <!-- 5. 持ち物画面 (Modal) -->
+  <!-- ========================================================= -->
+  <div id="modal-bag" class="hidden fixed inset-0 z-40 flex items-center justify-center p-4 pointer-auto" style="background: rgba(0,0,0,0.35);">
+    <div class="ac-panel pop-in w-full max-w-md max-h-[82vh] flex flex-col p-5">
+      <div class="flex items-center justify-between mb-3">
+        <h2 class="text-xl font-extrabold">🎒 もちもの</h2>
+        <button onclick="closeModal('bag')" class="ac-btn ac-btn-pink px-3 py-1 text-sm">とじる</button>
+      </div>
+      <div id="bag-grid" class="grid grid-cols-3 gap-2.5 overflow-y-auto cute-scroll pr-1 flex-1"></div>
+      <p class="text-xs text-[#8C7A68] font-bold mt-3 text-center">アイテムをタップして「うえる / つかう」ができます</p>
+    </div>
+  </div>
+
+  <!-- ========================================================= -->
+  <!-- 6. マップ画面 (Modal) -->
+  <!-- ========================================================= -->
+  <div id="modal-map" class="hidden fixed inset-0 z-40 flex items-center justify-center p-4 pointer-auto" style="background: rgba(0,0,0,0.35);">
+    <div class="ac-panel pop-in w-full max-w-md p-5">
+      <div class="flex items-center justify-between mb-3">
+        <h2 class="text-xl font-extrabold" id="map-title">🗺️ ほっこり島のマップ</h2>
+        <button onclick="closeModal('map')" class="ac-btn ac-btn-pink px-3 py-1 text-sm">とじる</button>
+      </div>
+      <canvas id="minimap-canvas" width="320" height="320" class="w-full aspect-square rounded-2xl border-4 border-[#E6D5B8] bg-[#7FD4F5]"></canvas>
+      <div class="flex justify-center gap-4 text-xs font-bold mt-3">
+        <span>🏠 自宅</span>
+        <span>🏪 お店</span>
+        <span>● あなた</span>
+        <span>🩷 住民</span>
+      </div>
+    </div>
+  </div>
+
+  <!-- ========================================================= -->
+  <!-- 7. お店画面 (Modal) -->
+  <!-- ========================================================= -->
+  <div id="modal-shop" class="hidden fixed inset-0 z-40 flex items-center justify-center p-4 pointer-auto" style="background: rgba(0,0,0,0.35);">
+    <div class="ac-panel pop-in w-full max-w-lg max-h-[85vh] flex flex-col p-5">
+      <div class="flex items-center justify-between mb-2">
+        <h2 class="text-xl font-extrabold">🏪 ぽかぽか商店</h2>
+        <button onclick="closeModal('shop')" class="ac-btn ac-btn-pink px-3 py-1 text-sm">とじる</button>
+      </div>
+      <div class="flex gap-2 mb-3">
+        <button onclick="switchShopTab('buy')" id="tab-shop-buy" class="ac-btn ac-btn-yellow flex-1 py-2 text-sm">かう</button>
+        <button onclick="switchShopTab('sell')" id="tab-shop-sell" class="ac-btn ac-btn-cream flex-1 py-2 text-sm">うる</button>
+        <button onclick="switchShopTab('house')" id="tab-shop-house" class="ac-btn ac-btn-cream flex-1 py-2 text-sm">🏠 増築</button>
+      </div>
+      <div id="shop-content" class="overflow-y-auto cute-scroll flex-1 space-y-2 pr-1"></div>
+    </div>
+  </div>
+
+  <!-- ========================================================= -->
+  <!-- 10. 設定画面 (Modal) -->
+  <!-- ========================================================= -->
+  <div id="modal-settings" class="hidden fixed inset-0 z-40 flex items-center justify-center p-4 pointer-auto" style="background: rgba(0,0,0,0.35);">
+    <div class="ac-panel pop-in w-full max-w-md max-h-[85vh] overflow-y-auto cute-scroll p-5 space-y-4">
+      <div class="flex items-center justify-between">
+        <h2 class="text-xl font-extrabold">⚙️ せってい</h2>
+        <button onclick="closeModal('settings')" class="ac-btn ac-btn-pink px-3 py-1 text-sm">とじる</button>
+      </div>
+
+      <!-- サウンド設定 -->
+      <div class="bg-white/70 rounded-2xl p-3 space-y-3 border-2 border-[#E6D5B8]">
+        <div class="font-extrabold text-sm">🎵 サウンド音量</div>
+        <div>
+          <div class="flex justify-between text-xs font-bold mb-1"><span>BGM</span><span id="vol-bgm-val">50%</span></div>
+          <input type="range" id="vol-bgm" min="0" max="100" value="50" class="w-full accent-emerald-500" oninput="updateVolumes()">
+        </div>
+        <div>
+          <div class="flex justify-between text-xs font-bold mb-1"><span>効果音</span><span id="vol-se-val">70%</span></div>
+          <input type="range" id="vol-se" min="0" max="100" value="70" class="w-full accent-amber-500" oninput="updateVolumes()">
+        </div>
+      </div>
+
+      <!-- 時間・季節・天候の切り替え（現実時間連動 or 手動テスト） -->
+      <div class="bg-white/70 rounded-2xl p-3 space-y-2 border-2 border-[#E6D5B8]">
+        <div class="font-extrabold text-sm">🌤️ 時間・季節・天候</div>
+        <div class="grid grid-cols-2 gap-2 text-xs">
+          <select id="sel-time" onchange="applyEnvOverride()" class="p-2 rounded-xl border-2 border-[#E6D5B8] font-bold bg-white">
+            <option value="auto">時間：現実連動</option>
+            <option value="morning">朝 (7:00)</option>
+            <option value="noon">昼 (13:00)</option>
+            <option value="evening">夕方 (17:30)</option>
+            <option value="night">夜 (22:00)</option>
+          </select>
+          <select id="sel-season" onchange="applyEnvOverride()" class="p-2 rounded-xl border-2 border-[#E6D5B8] font-bold bg-white">
+            <option value="auto">季節：現実連動</option>
+            <option value="spring">春 🌸</option>
+            <option value="summer">夏 🌻</option>
+            <option value="autumn">秋 🍁</option>
+            <option value="winter">冬 ❄️</option>
+          </select>
+          <select id="sel-weather" onchange="applyEnvOverride()" class="p-2 rounded-xl border-2 border-[#E6D5B8] font-bold bg-white col-span-2">
+            <option value="clear">天候：晴れ ☀️</option>
+            <option value="cloudy">天候：曇り ☁️</option>
+            <option value="rain">天候：雨 🌧️</option>
+            <option value="snow">天候：雪 ❄️</option>
+          </select>
+        </div>
+      </div>
+
+      <!-- セーブデータ -->
+      <div class="flex gap-2">
+        <button onclick="saveGame(true)" class="ac-btn flex-1 py-2.5 text-sm">💾 セーブする</button>
+        <button onclick="resetSaveData()" class="ac-btn ac-btn-pink flex-1 py-2.5 text-sm">データ削除</button>
+      </div>
+    </div>
+  </div>
+
+  <!-- ========================================================= -->
+  <!-- 11. ゲームの説明書画面 (Modal) -->
+  <!-- ========================================================= -->
+  <div id="modal-manual" class="hidden fixed inset-0 z-50 flex items-center justify-center p-4 pointer-auto" style="background: rgba(0,0,0,0.45); backdrop-filter: blur(4px);">
+    <div class="ac-panel pop-in w-full max-w-md max-h-[82vh] flex flex-col p-5">
+      <div class="flex items-center justify-between mb-3">
+        <h2 class="text-xl font-extrabold">📖 あそびかた（説明書）</h2>
+        <button onclick="closeModal('manual')" class="ac-btn ac-btn-pink px-3 py-1 text-sm">とじる</button>
+      </div>
+      <div class="overflow-y-auto cute-scroll pr-1 space-y-3 text-sm font-bold leading-relaxed">
+        <div class="bg-white/80 rounded-2xl p-3 border-2 border-[#E6D5B8]">
+          <div class="font-extrabold text-emerald-700 mb-1">🕹️ いどう（操作方法）</div>
+          <p>画面左下のジョイスティックで島を自由に歩けます。（PCでは矢印キー / WASDキーでも移動できます）</p>
+        </div>
+        <div class="bg-white/80 rounded-2xl p-3 border-2 border-[#E6D5B8]">
+          <div class="font-extrabold text-sky-700 mb-1">✨ どうぐとアクション</div>
+          <ul class="list-disc list-inside space-y-1">
+            <li><b>✋ すで</b>：住民に話しかける、木をゆらして果物や木材をとる、自宅やお店に入る。</li>
+            <li><b>🎣 つりざお</b>：海辺（砂浜の近く）でウキを投げ、「ヒット！」が出たらボタンを押して釣ります。</li>
+            <li><b>🦋 むしあみ</b>：飛んでいるチョウやカブトムシの近くで捕まえます。</li>
+          </ul>
+        </div>
+        <div class="bg-white/80 rounded-2xl p-3 border-2 border-[#E6D5B8]">
+          <div class="font-extrabold text-amber-700 mb-1">🏠 島づくり＆おかいもの</div>
+          <p>ぽかぽか商店でアイテムを売ってベルをため、家具・お花・お洋服を買ったり、自宅を増築したりできます。右上の🪑ボタンや持ち物から島を自由に飾れます。</p>
+        </div>
+        <div class="bg-white/80 rounded-2xl p-3 border-2 border-[#E6D5B8]">
+          <div class="font-extrabold text-pink-600 mb-1">💾 セーブについて</div>
+          <p>進行状況は自動でブラウザに保存されます。次回はタイトル画面の「つづきから遊ぶ」で再開できます。</p>
+        </div>
+      </div>
+    </div>
+  </div>
+
+<script>
+/* =====================================================================
+ * ほっこり島 - ゲームデータ＆定数定義
+ * ===================================================================== */
+const SAVE_KEY = 'hokkori_island_save_v1';
+
+// アイテムカタログ
+const ITEM_DB = {
+  apple:     { id:'apple', name:'りんご', icon:'🍎', sell:100, buy:0, type:'fruit' },
+  orange:    { id:'orange', name:'みかん', icon:'🍊', sell:100, buy:0, type:'fruit' },
+  wood:      { id:'wood', name:'もくざい', icon:'🪵', sell:60, buy:0, type:'mat' },
+  crucian:   { id:'crucian', name:'フナ', icon:'🐟', sell:180, buy:0, type:'fish' },
+  bass:      { id:'bass', name:'スズキ', icon:'🐠', sell:350, buy:0, type:'fish' },
+  butterfly: { id:'butterfly', name:'モンシロチョウ', icon:'🦋', sell:160, buy:0, type:'bug' },
+  beetle:    { id:'beetle', name:'カブトムシ', icon:'🪲', sell:450, buy:0, type:'bug' },
+  flower_pink:{ id:'flower_pink', name:'ピンクの花', icon:'🌸', sell:40, buy:80, type:'decor', placeType:'flower' },
+  flower_tulip:{ id:'flower_tulip', name:'チューリップ', icon:'🌷', sell:40, buy:80, type:'decor', placeType:'flower' },
+  chair:     { id:'chair', name:'木のイス', icon:'🪑', sell:120, buy:240, type:'decor', placeType:'chair' },
+  lamp:      { id:'lamp', name:'ガーデンランプ', icon:'🏮', sell:180, buy:360, type:'decor', placeType:'lamp' },
+  table:     { id:'table', name:'丸テーブル', icon:'☕', sell:200, buy:400, type:'decor', placeType:'table' },
+  path:      { id:'path', name:'レンガの道', icon:'🧱', sell:30, buy:60, type:'decor', placeType:'path' },
+  sapling:   { id:'sapling', name:'なえぎ', icon:'🌱', sell:30, buy:60, type:'decor', placeType:'tree' }
+};
+
+// 服（衣装）カタログ
+const CLOTHES_DB = [
+  { id:'shirt_mint', name:'ミントの服', color:'#72D5A8', buy:150 },
+  { id:'shirt_pink', name:'いちごの服', color:'#FF8FAB', buy:150 },
+  { id:'shirt_sky',  name:'そらいろの服', color:'#6EC6FF', buy:150 },
+  { id:'shirt_lemon',name:'レモンの服', color:'#FFE066', buy:150 },
+  { id:'shirt_lavender',name:'ラベンダーの服', color:'#B892FF', buy:200 }
+];
+
+// 完全オリジナル住民10種類
+const VILLAGERS_DEF = [
+  { id:'dog', name:'ポチまる', species:'犬', color:0xE6B87D, shirt:0x6EC6FF, catchphrase:'ワンっ', personality:'元気', fav:'apple', lines:['きょうもいいお天気ワンっ！','おさんぽすると気分がハレバレするワンっ！','りんご、だいすきなんだー！'] },
+  { id:'cat', name:'ミルク', species:'猫', color:0xFFF5E6, shirt:0xFF9EBB, catchphrase:'にゃあ', personality:'のんびり', fav:'crucian', lines:['ひなたぼっこが最高の時間だにゃあ。','お魚、つれたら教えてほしいにゃあ。','島の風がやさしいにゃあ。'] },
+  { id:'rabbit', name:'モモ', species:'うさぎ', color:0xFFD1DC, shirt:0xFFE066, catchphrase:'ぴょん', personality:'アイドル', fav:'flower_pink', lines:['きょうもお花がかわいいぴょん！','わたしの今日のコーデ、どうぴょん？','みんなで島をもっとステキにしたいぴょん！'] },
+  { id:'bear', name:'くまぞう', species:'くま', color:0xA67B5B, shirt:0x58B957, catchphrase:'くま〜', personality:'おっとり', fav:'orange', lines:['おなかすいたなぁ…みかん食べたいくま〜。','森の木かげは涼しくて気持ちいいくま〜。','いつでも遊びにきてくま〜。'] },
+  { id:'elephant', name:'パオコ', species:'ぞう', color:0x9AC0CD, shirt:0xFFB347, catchphrase:'パオ', personality:'やさしい', fav:'flower_tulip', lines:['お花にお水をあげると元気が出るパオ。','きみと話すとホッとするパオ。','おおきな空をみあげるのが好きパオ。'] },
+  { id:'squirrel', name:'くるみ', species:'りす', color:0xD2691E, shirt:0x98FB98, catchphrase:'キュッ', personality:'ハキハキ', fav:'wood', lines:['あ！また会えたキュッ！','もくざい集め、がんばってるキュッ？','この島、すごく落ち着くキュッ！'] },
+  { id:'penguin', name:'ペンタ', species:'ペンギン', color:0x4F6D7A, shirt:0xFF6B6B, catchphrase:'ペン', personality:'マイペース', fav:'bass', lines:['海をながめるのが大好きペン。','さむくてもへっちゃらペン！','スズキがつれたら見せてペン。'] },
+  { id:'sheep', name:'ふわふわ', species:'ひつじ', color:0xFFFDF0, shirt:0xB892FF, catchphrase:'メェ', personality:'おだやか', fav:'lamp', lines:['なんだか眠くなってきたメェ…。','夜のランプの光ってすてきメェ。','のんびりいこうメェ。'] },
+  { id:'deer', name:'バンビ', species:'しか', color:0xC68B59, shirt:0x72D5A8, catchphrase:'シカ', personality:'キザ', fav:'butterfly', lines:['きみと出会えたのは島の奇跡だシカ。','蝶々が舞う季節は美しいシカ。','またいつでも声をかけてくれシカ。'] },
+  { id:'frog', name:'ケロスケ', species:'かえる', color:0x7AC74F, shirt:0x2998FF, catchphrase:'ケロ', personality:'わんぱく', fav:'beetle', lines:['雨の日はテンション上がるケロ！','カブトムシ探してるケロ〜！','きょうも島を走りまわるケロ！'] }
+];
+
+// ゲーム状態
+let state = {
+  playerName: 'そら',
+  islandName: 'ほっこり島',
+  hairColor: '#5C3A21',
+  shirtColor: '#72D5A8',
+  bells: 500,
+  houseLevel: 1,
+  inventory: { apple: 2, flower_pink: 2, chair: 1 },
+  placedItems: [], // { type, x, z, color }
+  friendships: {}, // villagerId -> number
+  requests: {},    // villagerId -> itemId
+  envOverride: { time: 'auto', season: 'auto', weather: 'clear' },
+  bgmVol: 0.5,
+  seVol: 0.7,
+  pos: { x: 0, z: 6 }
+};
+
+let currentTool = 'hand';
+let isInsideHouse = false;
+let decorateMode = false;
+let selectedDecorItem = null;
+let isGameRunning = false;
+
+/* =====================================================================
+ * Web Audio API - オリジナル音楽（木琴/ピアノ/ギター風）＆効果音
+ * ===================================================================== */
+const AudioEngine = {
+  ctx: null,
+  bgmTimer: null,
+  step: 0,
+  ambientTimer: null,
+
+  init() {
+    if (this.ctx) return;
+    const AC = window.AudioContext || window.webkitAudioContext;
+    if (!AC) return;
+    this.ctx = new AC();
+    if (this.ctx.state === 'suspended') this.ctx.resume();
+    this.startBGM();
+    this.startAmbience();
+  },
+
+  playTone(freq, duration = 0.25, type = 'triangle', vol = 0.15, isSE = false) {
+    if (!this.ctx) return;
+    const master = isSE ? state.seVol : state.bgmVol;
+    if (master <= 0.01) return;
+    const now = this.ctx.currentTime;
+    const osc = this.ctx.createOscillator();
+    const gain = this.ctx.createGain();
+    osc.type = type;
+    osc.frequency.setValueAtTime(freq, now);
+    gain.gain.setValueAtTime(0.001, now);
+    gain.gain.exponentialRampToValueAtTime(vol * master, now + 0.015);
+    gain.gain.exponentialRampToValueAtTime(0.0001, now + duration);
+    osc.connect(gain);
+    gain.connect(this.ctx.destination);
+    osc.start(now);
+    osc.stop(now + duration + 0.02);
+  },
+
+  startBGM() {
+    if (this.bgmTimer) clearInterval(this.bgmTimer);
+    // 時間帯・天候ごとの優しいペンタトニック＆コード進行
+    const scaleDay   = [261.63, 293.66, 329.63, 392.00, 440.00, 523.25, 587.33];
+    const scaleNight = [220.00, 261.63, 293.66, 329.63, 392.00, 440.00];
+    const scaleRain  = [196.00, 233.08, 261.63, 293.66, 349.23, 392.00];
+
+    this.bgmTimer = setInterval(() => {
+      if (!isGameRunning || !this.ctx || state.bgmVol <= 0.01) return;
+      const tod = getCurrentTimeOfDay();
+      const weather = state.envOverride.weather;
+      const scale = weather === 'rain' ? scaleRain : (tod === 'night' ? scaleNight : scaleDay);
+
+      // アコースティックギター/ピアノ風の伴奏
+      if (this.step % 2 === 0) {
+        const bass = scale[this.step % 3] / 2;
+        this.playTone(bass, 0.9, 'sine', 0.14, false);
+      }
+      // 木琴風のメロディ
+      const melodyPattern = [0, 2, 4, 3, 5, 4, 2, 1, 0, 3, 4, 5, 6, 4, 2, 0];
+      const idx = melodyPattern[this.step % melodyPattern.length] % scale.length;
+      if (Math.random() > 0.2) {
+        this.playTone(scale[idx], 0.45, tod === 'night' ? 'sine' : 'triangle', 0.11, false);
+      }
+      this.step++;
+    }, 520);
+  },
+
+  startAmbience() {
+    if (this.ambientTimer) clearInterval(this.ambientTimer);
+    this.ambientTimer = setInterval(() => {
+      if (!isGameRunning || !this.ctx || state.seVol <= 0.01 || isInsideHouse) return;
+      const tod = getCurrentTimeOfDay();
+      // 昼間の鳥のさえずり
+      if ((tod === 'morning' || tod === 'noon') && Math.random() < 0.25) {
+        this.playTone(1760, 0.08, 'sine', 0.04, true);
+        setTimeout(() => this.playTone(2093, 0.1, 'sine', 0.04, true), 90);
+      }
+    }, 3500);
+  },
+
+  seClick() { this.playTone(660, 0.08, 'sine', 0.18, true); },
+  seStep()  { this.playTone(140 + Math.random()*30, 0.05, 'triangle', 0.08, true); },
+  seGet()   {
+    this.playTone(523.25, 0.12, 'triangle', 0.2, true);
+    setTimeout(() => this.playTone(659.25, 0.12, 'triangle', 0.2, true), 90);
+    setTimeout(() => this.playTone(783.99, 0.22, 'triangle', 0.22, true), 180);
+  },
+  seFishBite() {
+    this.playTone(880, 0.1, 'sine', 0.25, true);
+    setTimeout(() => this.playTone(1174, 0.15, 'sine', 0.25, true), 80);
+  },
+  seBell() {
+    this.playTone(1046.5, 0.12, 'sine', 0.2, true);
+    setTimeout(() => this.playTone(1318.5, 0.22, 'sine', 0.2, true), 100);
+  }
+};
+
+/* =====================================================================
+ * 環境ヘルパー（現実時間・季節・天候）
+ * ===================================================================== */
+function getCurrentTimeOfDay() {
+  if (state.envOverride.time !== 'auto') return state.envOverride.time;
+  const h = new Date().getHours();
+  if (h >= 5 && h < 10) return 'morning';
+  if (h >= 10 && h < 16) return 'noon';
+  if (h >= 16 && h < 19) return 'evening';
+  return 'night';
+}
+function getCurrentSeason() {
+  if (state.envOverride.season !== 'auto') return state.envOverride.season;
+  const m = new Date().getMonth() + 1;
+  if (m >= 3 && m <= 5) return 'spring';
+  if (m >= 6 && m <= 8) return 'summer';
+  if (m >= 9 && m <= 11) return 'autumn';
+  return 'winter';
+}
+
+/* =====================================================================
+ * Three.js 3Dシーン構築
+ * ===================================================================== */
+let scene, camera, renderer, sunLight, hemiLight;
+let playerGroup, playerShirtMesh, playerHairMesh, bobberMesh;
+let islandGroup, indoorGroup, weatherParticles;
+let trees = [], flowers = [], villagers = [], placedMeshes = [], bugs = [];
+let oceanMesh, waveTime = 0;
+
+// ジョイスティック / キー入力
+let moveInput = { x: 0, y: 0 };
+const keysPressed = {};
+
+// 釣り状態
+let fishingState = { active: false, phase: 'idle', timer: 0 };
+
+function initThree() {
+  const canvas = document.getElementById('game-canvas');
+  scene = new THREE.Scene();
+  scene.background = new THREE.Color(0x87CEEB);
+  scene.fog = new THREE.Fog(0x87CEEB, 38, 78);
+
+  camera = new THREE.PerspectiveCamera(45, window.innerWidth / window.innerHeight, 0.1, 120);
+  camera.position.set(0, 14, 18);
+
+  renderer = new THREE.WebGLRenderer({ canvas, antialias: true });
+  renderer.setSize(window.innerWidth, window.innerHeight);
+  renderer.setPixelRatio(Math.min(window.devicePixelRatio, 2));
+  renderer.shadowMap.enabled = true;
+  renderer.shadowMap.type = THREE.PCFSoftShadowMap;
+
+  // ライティング
+  hemiLight = new THREE.HemisphereLight(0xFFFDF5, 0x8BC34A, 0.85);
+  scene.add(hemiLight);
+
+  sunLight = new THREE.DirectionalLight(0xFFF4D6, 1.15);
+  sunLight.position.set(18, 28, 16);
+  sunLight.castShadow = true;
+  sunLight.shadow.mapSize.set(1024, 1024);
+  sunLight.shadow.camera.near = 2;
+  sunLight.shadow.camera.far = 70;
+  const d = 24;
+  sunLight.shadow.camera.left = -d;
+  sunLight.shadow.camera.right = d;
+  sunLight.shadow.camera.top = d;
+  sunLight.shadow.camera.bottom = -d;
+  scene.add(sunLight);
+
+  islandGroup = new THREE.Group();
+  scene.add(islandGroup);
+
+  indoorGroup = new THREE.Group();
+  indoorGroup.visible = false;
+  scene.add(indoorGroup);
+
+  buildIsland();
+  buildIndoorRoom();
+  buildPlayer();
+  buildVillagers();
+  buildBugs();
+  buildWeatherParticles();
+  updateEnvironmentVisuals();
+
+  window.addEventListener('resize', () => {
+    camera.aspect = window.innerWidth / window.innerHeight;
+    camera.updateProjectionMatrix();
+    renderer.setSize(window.innerWidth, window.innerHeight);
+  });
+}
+
+function buildIsland() {
+  // 海
+  const oceanGeo = new THREE.PlaneGeometry(140, 140, 24, 24);
+  const oceanMat = new THREE.MeshStandardMaterial({
+    color: 0x4FC3F7, roughness: 0.25, metalness: 0.1, transparent: true, opacity: 0.92
+  });
+  oceanMesh = new THREE.Mesh(oceanGeo, oceanMat);
+  oceanMesh.rotation.x = -Math.PI / 2;
+  oceanMesh.position.y = -0.5;
+  oceanMesh.receiveShadow = true;
+  islandGroup.add(oceanMesh);
+
+  // 砂浜
+  const beachGeo = new THREE.CylinderGeometry(20, 22, 1.2, 32);
+  const beachMat = new THREE.MeshStandardMaterial({ color: 0xF5DEB3, roughness: 0.9 });
+  const beach = new THREE.Mesh(beachGeo, beachMat);
+  beach.position.y = -0.3;
+  beach.receiveShadow = true;
+  islandGroup.add(beach);
+
+  // 芝生（メインの島）
+  const grassGeo = new THREE.CylinderGeometry(16.5, 17.5, 1.1, 32);
+  const grassMat = new THREE.MeshStandardMaterial({ color: 0x8ED973, roughness: 0.85 });
+  const grass = new THREE.Mesh(grassGeo, grassMat);
+  grass.name = 'island-grass';
+  grass.position.y = 0.05;
+  grass.receiveShadow = true;
+  islandGroup.add(grass);
+
+  // 自宅（プレイヤーの家）
+  const house = createBuilding(0xFFE8CC, 0xFF7B7B, -6, -4);
+  house.name = 'player-house';
+  islandGroup.add(house);
+
+  // ぽかぽか商店（ショップ）
+  const shop = createBuilding(0xFFF3C4, 0x52B788, 6.5, -4);
+  shop.name = 'island-shop';
+  islandGroup.add(shop);
+
+  // 木を配置（果物つき）
+  const treePositions = [
+    [-11, -8, 'apple'], [-12, 2, 'orange'], [-9, 9, 'apple'],
+    [11, -9, 'orange'], [12, 3, 'apple'], [8, 10, 'orange'],
+    [0, -11, 'apple'], [-3, -12, 'orange'], [4, -11, 'apple']
+  ];
+  treePositions.forEach(([x, z, fruit]) => {
+    const t = createTree(x, z, fruit);
+    trees.push(t);
+    islandGroup.add(t.group);
+  });
+
+  // 初期のお花
+  for (let i = 0; i < 16; i++) {
+    const angle = (i / 16) * Math.PI * 2;
+    const r = 10 + Math.random() * 4;
+    const f = createFlower(Math.cos(angle) * r, Math.sin(angle) * r, i % 2 === 0 ? 0xFF9EBB : 0xFFE066);
+    flowers.push(f);
+    islandGroup.add(f);
+  }
+}
+
+function createBuilding(wallColor, roofColor, x, z) {
+  const g = new THREE.Group();
+  const wall = new THREE.Mesh(
+    new THREE.BoxGeometry(4.2, 2.8, 3.6),
+    new THREE.MeshStandardMaterial({ color: wallColor, roughness: 0.7 })
+  );
+  wall.position.y = 1.9;
+  wall.castShadow = true;
+  wall.receiveShadow = true;
+  g.add(wall);
+
+  const roof = new THREE.Mesh(
+    new THREE.ConeGeometry(3.5, 2.1, 4),
+    new THREE.MeshStandardMaterial({ color: roofColor, roughness: 0.6 })
+  );
+  roof.rotation.y = Math.PI / 4;
+  roof.position.y = 4.35;
+  roof.castShadow = true;
+  g.add(roof);
+
+  // ドア
+  const door = new THREE.Mesh(
+    new THREE.BoxGeometry(1.1, 1.7, 0.2),
+    new THREE.MeshStandardMaterial({ color: 0x8D5524 })
+  );
+  door.position.set(0, 1.35, 1.82);
+  g.add(door);
+
+  g.position.set(x, 0, z);
+  return g;
+}
+
+function createTree(x, z, fruitType) {
+  const group = new THREE.Group();
+  const trunk = new THREE.Mesh(
+    new THREE.CylinderGeometry(0.32, 0.45, 2.2, 8),
+    new THREE.MeshStandardMaterial({ color: 0x8D5524, roughness: 0.9 })
+  );
+  trunk.position.y = 1.6;
+  trunk.castShadow = true;
+  group.add(trunk);
+
+  const leafMat = new THREE.MeshStandardMaterial({ color: 0x58B957, roughness: 0.8 });
+  const leaves = new THREE.Group();
+  const crown1 = new THREE.Mesh(new THREE.SphereGeometry(1.5, 12, 10), leafMat);
+  crown1.position.y = 3.2;
+  crown1.castShadow = true;
+  leaves.add(crown1);
+
+  const fruitMeshes = [];
+  if (fruitType) {
+    const fColor = fruitType === 'apple' ? 0xFF4D4D : 0xFFA500;
+    const fMat = new THREE.MeshStandardMaterial({ color: fColor, roughness: 0.4 });
+    [[0.8, 3.0, 0.9], [-0.9, 3.3, 0.7], [0.2, 3.8, 1.1]].forEach(p => {
+      const fm = new THREE.Mesh(new THREE.SphereGeometry(0.24, 8, 8), fMat);
+      fm.position.set(p[0], p[1], p[2]);
+      leaves.add(fm);
+      fruitMeshes.push(fm);
+    });
+  }
+  group.add(leaves);
+  group.position.set(x, 0, z);
+  return { group, leaves, leafMat, fruitType, fruitMeshes, hasFruit: !!fruitType, respawnTimer: 0 };
+}
+
+function createFlower(x, z, color) {
+  const g = new THREE.Group();
+  const stem = new THREE.Mesh(
+    new THREE.CylinderGeometry(0.05, 0.05, 0.5, 6),
+    new THREE.MeshStandardMaterial({ color: 0x4CAF50 })
+  );
+  stem.position.y = 0.8;
+  g.add(stem);
+
+  const head = new THREE.Mesh(
+    new THREE.SphereGeometry(0.25, 8, 8),
+    new THREE.MeshStandardMaterial({ color, roughness: 0.5 })
+  );
+  head.scale.y = 0.55;
+  head.position.y = 1.05;
+  g.add(head);
+
+  g.position.set(x, 0, z);
+  return g;
+}
+
+function buildIndoorRoom() {
+  const floor = new THREE.Mesh(
+    new THREE.BoxGeometry(10, 0.5, 10),
+    new THREE.MeshStandardMaterial({ color: 0xD9A066, roughness: 0.8 })
+  );
+  floor.receiveShadow = true;
+  indoorGroup.add(floor);
+
+  const wallMat = new THREE.MeshStandardMaterial({ color: 0xFFF8E7, roughness: 0.9 });
+  const backWall = new THREE.Mesh(new THREE.BoxGeometry(10, 5, 0.4), wallMat);
+  backWall.position.set(0, 2.5, -5);
+  indoorGroup.add(backWall);
+
+  const leftWall = new THREE.Mesh(new THREE.BoxGeometry(0.4, 5, 10), wallMat);
+  leftWall.position.set(-5, 2.5, 0);
+  indoorGroup.add(leftWall);
+
+  const rug = new THREE.Mesh(
+    new THREE.CylinderGeometry(2.2, 2.2, 0.05, 24),
+    new THREE.MeshStandardMaterial({ color: 0xFF9EBB })
+  );
+  rug.position.set(0, 0.28, 0);
+  indoorGroup.add(rug);
+
+  // ベッド
+  const bed = new THREE.Mesh(
+    new THREE.BoxGeometry(2.2, 0.7, 3.0),
+    new THREE.MeshStandardMaterial({ color: 0x72D5A8 })
+  );
+  bed.position.set(-3, 0.6, -2.5);
+  bed.castShadow = true;
+  indoorGroup.add(bed);
+}
+
+function buildPlayer() {
+  playerGroup = new THREE.Group();
+  // 体（服）
+  playerShirtMesh = new THREE.Mesh(
+    new THREE.CylinderGeometry(0.42, 0.52, 0.95, 12),
+    new THREE.MeshStandardMaterial({ color: new THREE.Color(state.shirtColor) })
+  );
+  playerShirtMesh.position.y = 1.05;
+  playerShirtMesh.castShadow = true;
+  playerGroup.add(playerShirtMesh);
+
+  // 頭
+  const head = new THREE.Mesh(
+    new THREE.SphereGeometry(0.48, 16, 16),
+    new THREE.MeshStandardMaterial({ color: 0xFFE0BD })
+  );
+  head.position.y = 1.9;
+  head.castShadow = true;
+  playerGroup.add(head);
+
+  // 髪
+  playerHairMesh = new THREE.Mesh(
+    new THREE.SphereGeometry(0.51, 14, 12, 0, Math.PI * 2, 0, Math.PI * 0.6),
+    new THREE.MeshStandardMaterial({ color: new THREE.Color(state.hairColor) })
+  );
+  playerHairMesh.position.y = 1.96;
+  playerGroup.add(playerHairMesh);
+
+  // 目
+  const eyeMat = new THREE.MeshBasicMaterial({ color: 0x2C1E16 });
+  const lEye = new THREE.Mesh(new THREE.SphereGeometry(0.06, 8, 8), eyeMat);
+  lEye.position.set(-0.16, 1.88, 0.43);
+  const rEye = lEye.clone();
+  rEye.position.x = 0.16;
+  playerGroup.add(lEye, rEye);
+
+  playerGroup.position.set(state.pos.x, 0, state.pos.z);
+  scene.add(playerGroup);
+
+  // 釣りウキ
+  bobberMesh = new THREE.Mesh(
+    new THREE.SphereGeometry(0.18, 10, 10),
+    new THREE.MeshStandardMaterial({ color: 0xFF4D4D })
+  );
+  bobberMesh.visible = false;
+  scene.add(bobberMesh);
+}
+
+function buildVillagers() {
+  VILLAGERS_DEF.forEach((def, idx) => {
+    const g = new THREE.Group();
+    const body = new THREE.Mesh(
+      new THREE.CylinderGeometry(0.4, 0.48, 0.85, 12),
+      new THREE.MeshStandardMaterial({ color: def.shirt })
+    );
+    body.position.y = 1.0;
+    body.castShadow = true;
+    g.add(body);
+
+    const head = new THREE.Mesh(
+      new THREE.SphereGeometry(0.46, 14, 14),
+      new THREE.MeshStandardMaterial({ color: def.color })
+    );
+    head.position.y = 1.8;
+    head.castShadow = true;
+    g.add(head);
+
+    // 耳
+    const earGeo = new THREE.SphereGeometry(0.15, 8, 8);
+    const earMat = new THREE.MeshStandardMaterial({ color: def.color });
+    const lEar = new THREE.Mesh(earGeo, earMat);
+    lEar.position.set(-0.32, 2.2, 0);
+    const rEar = lEar.clone();
+    rEar.position.x = 0.32;
+    g.add(lEar, rEar);
+
+    const eyeMat = new THREE.MeshBasicMaterial({ color: 0x222222 });
+    const e1 = new THREE.Mesh(new THREE.SphereGeometry(0.055, 6, 6), eyeMat);
+    e1.position.set(-0.15, 1.8, 0.42);
+    const e2 = e1.clone();
+    e2.position.x = 0.15;
+    g.add(e1, e2);
+
+    const angle = (idx / VILLAGERS_DEF.length) * Math.PI * 2;
+    const rad = 5 + (idx % 3) * 3;
+    g.position.set(Math.cos(angle) * rad, 0, Math.sin(angle) * rad);
+    islandGroup.add(g);
+
+    villagers.push({
+      def,
+      group: g,
+      target: new THREE.Vector3(g.position.x, 0, g.position.z),
+      waitTimer: 2 + Math.random() * 4
+    });
+  });
+}
+
+function buildBugs() {
+  for (let i = 0; i < 4; i++) {
+    const isBeetle = i === 3;
+    const mesh = new THREE.Mesh(
+      new THREE.SphereGeometry(isBeetle ? 0.18 : 0.14, 8, 8),
+      new THREE.MeshStandardMaterial({ color: isBeetle ? 0x3A2618 : 0xFFFFFF })
+    );
+    mesh.position.set((Math.random()-0.5)*16, 1.6, (Math.random()-0.5)*16);
+    islandGroup.add(mesh);
+    bugs.push({ mesh, id: isBeetle ? 'beetle' : 'butterfly', angle: Math.random() * Math.PI * 2 });
+  }
+}
+
+function buildWeatherParticles() {
+  const count = 400;
+  const geo = new THREE.BufferGeometry();
+  const pos = new Float32Array(count * 3);
+  for (let i = 0; i < count * 3; i += 3) {
+    pos[i] = (Math.random() - 0.5) * 40;
+    pos[i+1] = Math.random() * 20;
+    pos[i+2] = (Math.random() - 0.5) * 40;
+  }
+  geo.setAttribute('position', new THREE.BufferAttribute(pos, 3));
+  const mat = new THREE.PointsMaterial({ color: 0xFFFFFF, size: 0.25, transparent: true, opacity: 0.8 });
+  weatherParticles = new THREE.Points(geo, mat);
+  weatherParticles.visible = false;
+  scene.add(weatherParticles);
+}
+
+function updateEnvironmentVisuals() {
+  const tod = getCurrentTimeOfDay();
+  const season = getCurrentSeason();
+  const weather = state.envOverride.weather;
+
+  // 時間帯による空の色とライティング
+  const skyMap = {
+    morning: { bg: 0xB3E5FC, sun: 0xFFF3E0, intensity: 1.0 },
+    noon:    { bg: 0x87CEEB, sun: 0xFFFFFF, intensity: 1.2 },
+    evening: { bg: 0xFF9E80, sun: 0xFFD180, intensity: 0.9 },
+    night:   { bg: 0x1A237E, sun: 0x9FA8DA, intensity: 0.45 }
+  };
+  const s = skyMap[tod];
+  scene.background.setHex(weather === 'cloudy' ? 0xB0BEC5 : s.bg);
+  scene.fog.color.copy(scene.background);
+  sunLight.color.setHex(s.sun);
+  sunLight.intensity = weather === 'rain' ? s.intensity * 0.7 : s.intensity;
+
+  // 季節による芝生と木の色
+  const grass = islandGroup.getObjectByName('island-grass');
+  const seasonColors = {
+    spring: { grass: 0x8ED973, leaf: 0x58B957 },
+    summer: { grass: 0x66BB6A, leaf: 0x2E7D32 },
+    autumn: { grass: 0xD4B86A, leaf: 0xE67E22 },
+    winter: { grass: 0xE8F4F8, leaf: 0x90A4AE }
+  };
+  if (grass) grass.material.color.setHex(seasonColors[season].grass);
+  trees.forEach(t => t.leafMat.color.setHex(seasonColors[season].leaf));
+
+  // 天候パーティクル
+  if (weather === 'rain' || weather === 'snow') {
+    weatherParticles.visible = true;
+    weatherParticles.material.color.setHex(weather === 'rain' ? 0xA0D8EF : 0xFFFFFF);
+    weatherParticles.material.size = weather === 'rain' ? 0.16 : 0.28;
+  } else {
+    weatherParticles.visible = false;
+  }
+
+  // HUD更新
+  const now = new Date();
+  const timeLabels = { morning:'07:00', noon:'13:00', evening:'17:30', night:'22:00' };
+  document.getElementById('hud-time').textContent = state.envOverride.time === 'auto'
+    ? now.toTimeString().slice(0,5)
+    : timeLabels[tod];
+  const seasonLabels = { spring:'春', summer:'夏', autumn:'秋', winter:'冬' };
+  document.getElementById('hud-season').textContent = seasonLabels[season];
+  const weatherIcons = { clear:'☀️', cloudy:'☁️', rain:'🌧️', snow:'❄️' };
+  document.getElementById('hud-weather-icon').textContent = weatherIcons[weather];
+  document.getElementById('hud-bells').textContent = state.bells;
+}
+
+/* =====================================================================
+ * 配置アイテムの再描画
+ * ===================================================================== */
+function renderPlacedItems() {
+  placedMeshes.forEach(m => islandGroup.remove(m));
+  placedMeshes = [];
+  state.placedItems.forEach(p => {
+    let mesh;
+    if (p.type === 'flower') {
+      mesh = createFlower(p.x, p.z, p.id === 'flower_pink' ? 0xFF9EBB : 0xFF4D6D);
+    } else if (p.type === 'chair') {
+      mesh = new THREE.Mesh(new THREE.BoxGeometry(0.9, 0.8, 0.9), new THREE.MeshStandardMaterial({ color: 0xC68B59 }));
+      mesh.position.set(p.x, 0.95, p.z);
+    } else if (p.type === 'table') {
+      mesh = new THREE.Mesh(new THREE.CylinderGeometry(0.9, 0.9, 0.7, 16), new THREE.MeshStandardMaterial({ color: 0xE6B87D }));
+      mesh.position.set(p.x, 0.95, p.z);
+    } else if (p.type === 'lamp') {
+      mesh = new THREE.Mesh(new THREE.CylinderGeometry(0.25, 0.3, 1.8, 8), new THREE.MeshStandardMaterial({ color: 0xFFE066, emissive: 0xFFB703, emissiveIntensity: 0.6 }));
+      mesh.position.set(p.x, 1.4, p.z);
+    } else if (p.type === 'path') {
+      mesh = new THREE.Mesh(new THREE.BoxGeometry(1.8, 0.08, 1.8), new THREE.MeshStandardMaterial({ color: 0xD98E73 }));
+      mesh.position.set(p.x, 0.62, p.z);
+    } else if (p.type === 'tree') {
+      mesh = createTree(p.x, p.z, 'apple').group;
+    }
+    if (mesh) {
+      islandGroup.add(mesh);
+      placedMeshes.push(mesh);
+    }
+  });
+}
+
+/* =====================================================================
+ * ゲームループ
+ * ===================================================================== */
+let stepSoundTimer = 0;
+
+function animate() {
+  requestAnimationFrame(animate);
+  waveTime += 0.025;
+
+  if (isGameRunning) {
+    // 移動入力統合
+    let dx = moveInput.x;
+    let dz = moveInput.y;
+    if (keysPressed['ArrowLeft'] || keysPressed['a'] || keysPressed['A']) dx -= 1;
+    if (keysPressed['ArrowRight'] || keysPressed['d'] || keysPressed['D']) dx += 1;
+    if (keysPressed['ArrowUp'] || keysPressed['w'] || keysPressed['W']) dz -= 1;
+    if (keysPressed['ArrowDown'] || keysPressed['s'] || keysPressed['S']) dz += 1;
+
+    const len = Math.hypot(dx, dz);
+    if (len > 0.1 && !fishingState.active && document.getElementById('screen-dialog').classList.contains('hidden')) {
+      dx /= Math.max(len, 1);
+      dz /= Math.max(len, 1);
+      const speed = 0.14;
+      playerGroup.position.x += dx * speed;
+      playerGroup.position.z += dz * speed;
+      playerGroup.rotation.y = Math.atan2(dx, dz);
+
+      // 移動制限（島 or 室内）
+      if (isInsideHouse) {
+        playerGroup.position.x = THREE.MathUtils.clamp(playerGroup.position.x, -4.2, 4.2);
+        playerGroup.position.z = THREE.MathUtils.clamp(playerGroup.position.z, -4.2, 4.2);
+      } else {
+        const dist = Math.hypot(playerGroup.position.x, playerGroup.position.z);
+        if (dist > 19.2) {
+          playerGroup.position.x *= 19.2 / dist;
+          playerGroup.position.z *= 19.2 / dist;
+        }
+      }
+
+      // ぽこぽこ歩くアニメーション＆足音
+      playerGroup.position.y = Math.abs(Math.sin(waveTime * 8)) * 0.15;
+      stepSoundTimer -= 0.016;
+      if (stepSoundTimer <= 0) {
+        AudioEngine.seStep();
+        stepSoundTimer = 0.28;
+      }
+      state.pos.x = playerGroup.position.x;
+      state.pos.z = playerGroup.position.z;
+    } else {
+      playerGroup.position.y = 0;
+    }
+
+    // カメラ追従
+    const targetCamX = playerGroup.position.x;
+    const targetCamZ = playerGroup.position.z + (isInsideHouse ? 10 : 14);
+    const targetCamY = isInsideHouse ? 8.5 : 11.5;
+    camera.position.x += (targetCamX - camera.position.x) * 0.08;
+    camera.position.z += (targetCamZ - camera.position.z) * 0.08;
+    camera.position.y += (targetCamY - camera.position.y) * 0.08;
+    camera.lookAt(playerGroup.position.x, 1.2, playerGroup.position.z - 0.5);
+
+    // 海の波 & 木・花の揺れ
+    if (!isInsideHouse) {
+      oceanMesh.position.y = -0.5 + Math.sin(waveTime) * 0.08;
+      trees.forEach((t, i) => {
+        t.leaves.rotation.z = Math.sin(waveTime + i) * 0.04;
+        if (!t.hasFruit) {
+          t.respawnTimer -= 0.016;
+          if (t.respawnTimer <= 0) {
+            t.hasFruit = true;
+            t.fruitMeshes.forEach(fm => fm.visible = true);
+          }
+        }
+      });
+
+      // 虫の移動
+      bugs.forEach(b => {
+        b.angle += 0.02;
+        b.mesh.position.x += Math.cos(b.angle) * 0.03;
+        b.mesh.position.z += Math.sin(b.angle) * 0.03;
+        b.mesh.position.y = 1.6 + Math.sin(waveTime * 5 + b.angle) * 0.2;
+      });
+
+      // 住民の自律歩行
+      villagers.forEach(v => {
+        const d = v.group.position.distanceTo(v.target);
+        if (d < 0.3) {
+          v.waitTimer -= 0.016;
+          if (v.waitTimer <= 0) {
+            const a = Math.random() * Math.PI * 2;
+            const r = 3 + Math.random() * 11;
+            v.target.set(Math.cos(a) * r, 0, Math.sin(a) * r);
+            v.waitTimer = 3 + Math.random() * 5;
+          }
+        } else {
+          const dir = v.target.clone().sub(v.group.position).normalize();
+          v.group.position.addScaledVector(dir, 0.035);
+          v.group.rotation.y = Math.atan2(dir.x, dir.z);
+        }
+      });
+
+      // 雨・雪アニメーション
+      if (weatherParticles.visible) {
+        const p = weatherParticles.geometry.attributes.position.array;
+        const speedY = state.envOverride.weather === 'rain' ? 0.4 : 0.08;
+        for (let i = 1; i < p.length; i += 3) {
+          p[i] -= speedY;
+          if (p[i] < 0) p[i] = 18;
+        }
+        weatherParticles.geometry.attributes.position.needsUpdate = true;
+      }
+
+      // 釣りタイマー
+      if (fishingState.active && fishingState.phase === 'waiting') {
+        fishingState.timer -= 0.016;
+        bobberMesh.position.y = -0.3 + Math.sin(waveTime * 4) * 0.08;
+        if (fishingState.timer <= 0) {
+          fishingState.phase = 'bite';
+          document.getElementById('fishing-text').textContent = '！ ヒット！ボタンを押して！';
+          AudioEngine.seFishBite();
+        }
+      }
+    }
+  }
+
+  renderer.render(scene, camera);
+}
+
+/* =====================================================================
+ * アクション・インタラクション
+ * ===================================================================== */
+function selectTool(tool) {
+  AudioEngine.seClick();
+  currentTool = tool;
+  ['hand','rod','net'].forEach(t => {
+    const el = document.getElementById('tool-' + t);
+    el.className = t === tool
+      ? 'ac-btn ac-btn-yellow w-11 h-11 text-lg'
+      : 'ac-btn ac-btn-cream w-11 h-11 text-lg';
+  });
+  const icons = { hand:'✨', rod:'🎣', net:'🦋' };
+  const labels = { hand:'しらべる', rod:'つる', net:'つかまえる' };
+  document.getElementById('action-icon').textContent = icons[tool];
+  document.getElementById('action-label').textContent = labels[tool];
+}
+
+function performAction() {
+  AudioEngine.seClick();
+
+  // 家具配置モード中の場合
+  if (decorateMode && selectedDecorItem && !isInsideHouse) {
+    if ((state.inventory[selectedDecorItem] || 0) > 0) {
+      const def = ITEM_DB[selectedDecorItem];
+      const px = playerGroup.position.x + Math.sin(playerGroup.rotation.y) * 1.6;
+      const pz = playerGroup.position.z + Math.cos(playerGroup.rotation.y) * 1.6;
+      state.placedItems.push({ id: selectedDecorItem, type: def.placeType, x: px, z: pz });
+      state.inventory[selectedDecorItem]--;
+      AudioEngine.seGet();
+      showToast(`${def.icon} ${def.name} を配置したよ！`);
+      renderPlacedItems();
+      renderDecorateBar();
+      saveGame();
+    }
+    return;
+  }
+
+  // 釣り中
+  if (fishingState.active) {
+    if (fishingState.phase === 'bite') {
+      const fishId = Math.random() < 0.35 ? 'bass' : 'crucian';
+      addItem(fishId, 1);
+      AudioEngine.seGet();
+      showToast(`🎣 ${ITEM_DB[fishId].name} をつりあげた！`);
+    } else {
+      showToast('逃げられてしまった…');
+    }
+    fishingState.active = false;
+    bobberMesh.visible = false;
+    document.getElementById('fishing-indicator').classList.add('hidden');
+    return;
+  }
+
+  if (currentTool === 'rod') {
+    const dist = Math.hypot(playerGroup.position.x, playerGroup.position.z);
+    if (dist > 14.5 && !isInsideHouse) {
+      fishingState = { active: true, phase: 'waiting', timer: 1.8 + Math.random() * 2.5 };
+      const bx = playerGroup.position.x + Math.sin(playerGroup.rotation.y) * 3.5;
+      const bz = playerGroup.position.z + Math.cos(playerGroup.rotation.y) * 3.5;
+      bobberMesh.position.set(bx, -0.3, bz);
+      bobberMesh.visible = true;
+      document.getElementById('fishing-text').textContent = 'ウキをみまもり中...';
+      document.getElementById('fishing-indicator').classList.remove('hidden');
+    } else {
+      showToast('海辺（砂浜の近く）でつりざおを使ってね！');
+    }
+    return;
+  }
+
+  if (currentTool === 'net') {
+    let caught = false;
+    bugs.forEach(b => {
+      if (!caught && b.mesh.position.distanceTo(playerGroup.position) < 3.0) {
+        addItem(b.id, 1);
+        AudioEngine.seGet();
+        showToast(`🦋 ${ITEM_DB[b.id].name} をつかまえた！`);
+        b.mesh.position.set((Math.random()-0.5)*16, 1.6, (Math.random()-0.5)*16);
+        caught = true;
+      }
+    });
+    if (!caught) showToast('近くに虫はいないみたい…');
+    return;
+  }
+
+  // すで（会話・お店・自宅・木）
+  if (!isInsideHouse) {
+    // 自宅に入る
+    if (playerGroup.position.distanceTo(new THREE.Vector3(-6, 0, -2)) < 2.8) {
+      enterHouse();
+      return;
+    }
+    // お店を開く
+    if (playerGroup.position.distanceTo(new THREE.Vector3(6.5, 0, -2)) < 2.8) {
+      openShop();
+      return;
+    }
+    // 住民と会話
+    for (const v of villagers) {
+      if (v.group.position.distanceTo(playerGroup.position) < 2.6) {
+        startVillagerDialog(v.def);
+        return;
+      }
+    }
+    // 木をゆらす（果物＆木材）
+    for (const t of trees) {
+      if (t.group.position.distanceTo(playerGroup.position) < 2.6) {
+        if (t.hasFruit) {
+          addItem(t.fruitType, 1);
+          t.hasFruit = false;
+          t.respawnTimer = 25;
+          t.fruitMeshes.forEach(fm => fm.visible = false);
+          AudioEngine.seGet();
+          showToast(`${ITEM_DB[t.fruitType].icon} ${ITEM_DB[t.fruitType].name} を収穫した！`);
+        } else {
+          addItem('wood', 1);
+          AudioEngine.seGet();
+          showToast('🪵 もくざい をひろった！');
+        }
+        return;
+      }
+    }
+  }
+  showToast('気になるものに近づいてタップしてね！');
+}
+
+/* =====================================================================
+ * 会話・プレゼント・お願いごと
+ * ===================================================================== */
+function startVillagerDialog(def) {
+  const screen = document.getElementById('screen-dialog');
+  document.getElementById('dialog-name').textContent = `${def.name}（${def.species}）`;
+  const line = def.lines[Math.floor(Math.random() * def.lines.length)];
+  const friend = state.friendships[def.id] || 0;
+  document.getElementById('dialog-text').textContent = `${line}\n（なかよし度: ${'❤️'.repeat(Math.min(5, Math.floor(friend/2)+1))}）`;
+
+  const choices = document.getElementById('dialog-choices');
+  choices.innerHTML = '';
+
+  const btnGift = document.createElement('button');
+  btnGift.className = 'ac-btn ac-btn-yellow px-4 py-2 text-sm';
+  btnGift.textContent = `🎁 ${ITEM_DB[def.fav].name}をあげる`;
+  btnGift.onclick = () => {
+    if ((state.inventory[def.fav] || 0) > 0) {
+      state.inventory[def.fav]--;
+      state.friendships[def.id] = (state.friendships[def.id] || 0) + 2;
+      state.bells += 120;
+      AudioEngine.seBell();
+      document.getElementById('dialog-text').textContent = `わぁ！${ITEM_DB[def.fav].name}だ！ありがとう${def.catchphrase}！（お礼に120ベルもらった！）`;
+      updateEnvironmentVisuals();
+      saveGame();
+    } else {
+      document.getElementById('dialog-text').textContent = `${ITEM_DB[def.fav].name}、もってないみたい${def.catchphrase}。また今度ね！`;
+    }
+  };
+
+  const btnClose = document.createElement('button');
+  btnClose.className = 'ac-btn ac-btn-cream px-4 py-2 text-sm';
+  btnClose.textContent = 'またね';
+  btnClose.onclick = () => {
+    AudioEngine.seClick();
+    screen.classList.add('hidden');
+  };
+
+  choices.appendChild(btnGift);
+  choices.appendChild(btnClose);
+  screen.classList.remove('hidden');
+}
+
+/* =====================================================================
+ * 室内出入り / お店 / 持ち物 / マップ / 設定
+ * ===================================================================== */
+function enterHouse() {
+  isInsideHouse = true;
+  islandGroup.visible = false;
+  indoorGroup.visible = true;
+  playerGroup.position.set(0, 0, 2.5);
+  document.getElementById('indoor-banner').classList.remove('hidden');
+  showToast('おうちに帰ってきたよ！');
+}
+
+function exitHouse() {
+  AudioEngine.seClick();
+  isInsideHouse = false;
+  indoorGroup.visible = false;
+  islandGroup.visible = true;
+  playerGroup.position.set(-6, 0, -0.8);
+  document.getElementById('indoor-banner').classList.add('hidden');
+}
+
+function openShop() {
+  document.getElementById('modal-shop').classList.remove('hidden');
+  switchShopTab('buy');
+}
+
+function switchShopTab(tab) {
+  AudioEngine.seClick();
+  const c = document.getElementById('shop-content');
+  c.innerHTML = '';
+  ['buy','sell','house'].forEach(t => {
+    document.getElementById('tab-shop-'+t).className = t === tab
+      ? 'ac-btn ac-btn-yellow flex-1 py-2 text-sm'
+      : 'ac-btn ac-btn-cream flex-1 py-2 text-sm';
+  });
+
+  if (tab === 'buy') {
+    Object.values(ITEM_DB).filter(i => i.buy > 0).forEach(item => {
+      const row = document.createElement('div');
+      row.className = 'flex items-center justify-between bg-white/80 rounded-2xl p-3 border-2 border-[#E6D5B8]';
+      row.innerHTML = `<div class="font-bold">${item.icon} ${item.name}</div>`;
+      const btn = document.createElement('button');
+      btn.className = 'ac-btn px-3 py-1.5 text-xs';
+      btn.textContent = `${item.buy}ベルで買う`;
+      btn.onclick = () => {
+        if (state.bells >= item.buy) {
+          state.bells -= item.buy;
+          addItem(item.id, 1);
+          AudioEngine.seBell();
+          updateEnvironmentVisuals();
+          saveGame();
+          showToast(`${item.name}を買ったよ！`);
+        } else showToast('ベルが足りないみたい…');
+      };
+      row.appendChild(btn);
+      c.appendChild(row);
+    });
+    CLOTHES_DB.forEach(cl => {
+      const row = document.createElement('div');
+      row.className = 'flex items-center justify-between bg-white/80 rounded-2xl p-3 border-2 border-[#E6D5B8]';
+      row.innerHTML = `<div class="font-bold flex items-center gap-2"><span class="w-4 h-4 rounded-full inline-block" style="background:${cl.color}"></span>${cl.name}</div>`;
+      const btn = document.createElement('button');
+      btn.className = 'ac-btn ac-btn-blue px-3 py-1.5 text-xs';
+      btn.textContent = `${cl.buy}ベルで着る`;
+      btn.onclick = () => {
+        if (state.bells >= cl.buy) {
+          state.bells -= cl.buy;
+          state.shirtColor = cl.color;
+          playerShirtMesh.material.color.set(cl.color);
+          AudioEngine.seBell();
+          updateEnvironmentVisuals();
+          saveGame();
+          showToast(`${cl.name}に着替えたよ！`);
+        } else showToast('ベルが足りないみたい…');
+      };
+      row.appendChild(btn);
+      c.appendChild(row);
+    });
+  } else if (tab === 'sell') {
+    const entries = Object.entries(state.inventory).filter(([,qty]) => qty > 0);
+    if (!entries.length) {
+      c.innerHTML = '<p class="text-center font-bold py-6 text-[#8C7A68]">売れるアイテムがないよ</p>';
+      return;
+    }
+    entries.forEach(([id, qty]) => {
+      const item = ITEM_DB[id];
+      if (!item) return;
+      const row = document.createElement('div');
+      row.className = 'flex items-center justify-between bg-white/80 rounded-2xl p-3 border-2 border-[#E6D5B8]';
+      row.innerHTML = `<div class="font-bold">${item.icon} ${item.name} ×${qty}</div>`;
+      const btn = document.createElement('button');
+      btn.className = 'ac-btn ac-btn-yellow px-3 py-1.5 text-xs';
+      btn.textContent = `${item.sell}ベルで売る`;
+      btn.onclick = () => {
+        state.inventory[id]--;
+        state.bells += item.sell;
+        AudioEngine.seBell();
+        updateEnvironmentVisuals();
+        saveGame();
+        switchShopTab('sell');
+      };
+      row.appendChild(btn);
+      c.appendChild(row);
+    });
+  } else if (tab === 'house') {
+    const cost = state.houseLevel * 1000;
+    c.innerHTML = `<div class="bg-white/80 rounded-2xl p-4 border-2 border-[#E6D5B8] text-center space-y-3">
+      <div class="text-lg font-extrabold">🏠 現在の自宅レベル：Lv.${state.houseLevel}</div>
+      <p class="text-xs font-bold text-[#8C7A68]">増築するとおうちがどんどん立派になるよ！</p>
+      <button class="ac-btn px-6 py-3" onclick="upgradeHouse(${cost})">${cost}ベルで増築する</button>
+    </div>`;
+  }
+}
+
+function upgradeHouse(cost) {
+  if (state.bells >= cost) {
+    state.bells -= cost;
+    state.houseLevel++;
+    AudioEngine.seGet();
+    showToast(`🎉 自宅が Lv.${state.houseLevel} に増築されたよ！`);
+    updateEnvironmentVisuals();
+    saveGame();
+    switchShopTab('house');
+  } else showToast('ベルが足りないみたい…');
+}
+
+function openModal(id) {
+  AudioEngine.seClick();
+  document.getElementById('modal-' + id).classList.remove('hidden');
+  if (id === 'bag') renderBag();
+  if (id === 'map') renderMinimap();
+}
+function closeModal(id) {
+  AudioEngine.seClick();
+  document.getElementById('modal-' + id).classList.add('hidden');
+}
+
+function renderBag() {
+  const g = document.getElementById('bag-grid');
+  g.innerHTML = '';
+  const entries = Object.entries(state.inventory).filter(([,q]) => q > 0);
+  if (!entries.length) {
+    g.innerHTML = '<p class="col-span-3 text-center font-bold py-6 text-[#8C7A68]">もちものはからっぽだよ</p>';
+    return;
+  }
+  entries.forEach(([id, q]) => {
+    const item = ITEM_DB[id];
+    const div = document.createElement('button');
+    div.className = 'bg-white rounded-2xl p-2.5 border-2 border-[#E6D5B8] flex flex-col items-center gap-1 hover:border-emerald-400';
+    div.innerHTML = `<span class="text-2xl">${item.icon}</span><span class="text-xs font-extrabold">${item.name}</span><span class="text-[11px] font-bold text-amber-700">×${q}</span>`;
+    div.onclick = () => {
+      if (item.type === 'decor') {
+        closeModal('bag');
+        decorateMode = true;
+        selectedDecorItem = id;
+        document.getElementById('decorate-bar').classList.remove('hidden');
+        renderDecorateBar();
+        showToast(`${item.name}を配置したい場所で✨を押してね！`);
+      } else {
+        showToast(`${item.name}はお店で売ったりプレゼントできるよ！`);
+      }
+    };
+    g.appendChild(div);
+  });
+}
+
+function renderMinimap() {
+  document.getElementById('map-title').textContent = `🗺️ ${state.islandName}のマップ`;
+  const cv = document.getElementById('minimap-canvas');
+  const ctx = cv.getContext('2d');
+  ctx.fillStyle = '#4FC3F7';
+  ctx.fillRect(0, 0, 320, 320);
+
+  ctx.fillStyle = '#F5DEB3';
+  ctx.beginPath(); ctx.arc(160, 160, 130, 0, Math.PI*2); ctx.fill();
+  ctx.fillStyle = '#8ED973';
+  ctx.beginPath(); ctx.arc(160, 160, 108, 0, Math.PI*2); ctx.fill();
+
+  const toMap = (x, z) => [160 + x * 6, 160 + z * 6];
+  // 自宅 & お店
+  const [hx, hz] = toMap(-6, -4);
+  ctx.font = '20px sans-serif'; ctx.fillText('🏠', hx-10, hz+8);
+  const [sx, sz] = toMap(6.5, -4);
+  ctx.fillText('🏪', sx-10, sz+8);
+
+  // 住民
+  ctx.fillStyle = '#FF6B98';
+  villagers.forEach(v => {
+    const [vx, vz] = toMap(v.group.position.x, v.group.position.z);
+    ctx.beginPath(); ctx.arc(vx, vz, 5, 0, Math.PI*2); ctx.fill();
+  });
+
+  // プレイヤー
+  const [px, pz] = toMap(playerGroup.position.x, playerGroup.position.z);
+  ctx.fillStyle = '#2998FF';
+  ctx.beginPath(); ctx.arc(px, pz, 7, 0, Math.PI*2); ctx.fill();
+  ctx.strokeStyle = '#fff'; ctx.lineWidth = 2; ctx.stroke();
+}
+
+function toggleDecorateMode() {
+  AudioEngine.seClick();
+  decorateMode = !decorateMode;
+  document.getElementById('decorate-bar').classList.toggle('hidden', !decorateMode);
+  if (decorateMode) renderDecorateBar();
+}
+
+function renderDecorateBar() {
+  const c = document.getElementById('decorate-items');
+  c.innerHTML = '';
+  const items = Object.entries(state.inventory).filter(([id, q]) => q > 0 && ITEM_DB[id].type === 'decor');
+  if (!items.length) {
+    c.innerHTML = '<span class="text-xs text-[#8C7A68]">配置できる家具・花がありません</span>';
+    return;
+  }
+  if (!selectedDecorItem || !state.inventory[selectedDecorItem]) selectedDecorItem = items[0][0];
+  items.forEach(([id, q]) => {
+    const it = ITEM_DB[id];
+    const b = document.createElement('button');
+    b.className = id === selectedDecorItem ? 'ac-btn ac-btn-yellow px-3 py-1.5 text-xs whitespace-nowrap' : 'ac-btn ac-btn-cream px-3 py-1.5 text-xs whitespace-nowrap';
+    b.textContent = `${it.icon}${it.name}×${q}`;
+    b.onclick = () => { selectedDecorItem = id; renderDecorateBar(); };
+    c.appendChild(b);
+  });
+}
+
+/* =====================================================================
+ * ヘルパー / セーブ＆ロード / UI初期化
+ * ===================================================================== */
+function addItem(id, qty) {
+  state.inventory[id] = (state.inventory[id] || 0) + qty;
+}
+
+function showToast(msg) {
+  const box = document.getElementById('toast-container');
+  const el = document.createElement('div');
+  el.className = 'ac-panel pop-in px-4 py-2 text-sm font-extrabold';
+  el.textContent = msg;
+  box.appendChild(el);
+  setTimeout(() => el.remove(), 2400);
+}
+
+function saveGame(manual = false) {
+  try {
+    localStorage.setItem(SAVE_KEY, JSON.stringify(state));
+    if (manual) showToast('💾 セーブしたよ！');
+  } catch (e) {}
+}
+
+function loadGame() {
+  try {
+    const raw = localStorage.getItem(SAVE_KEY);
+    if (!raw) return false;
+    state = { ...state, ...JSON.parse(raw) };
+    return true;
+  } catch (e) { return false; }
+}
+
+function resetSaveData() {
+  localStorage.removeItem(SAVE_KEY);
+  location.reload();
+}
+
+function updateVolumes() {
+  state.bgmVol = document.getElementById('vol-bgm').value / 100;
+  state.seVol = document.getElementById('vol-se').value / 100;
+  document.getElementById('vol-bgm-val').textContent = Math.round(state.bgmVol*100) + '%';
+  document.getElementById('vol-se-val').textContent = Math.round(state.seVol*100) + '%';
+  saveGame();
+}
+
+function applyEnvOverride() {
+  state.envOverride.time = document.getElementById('sel-time').value;
+  state.envOverride.season = document.getElementById('sel-season').value;
+  state.envOverride.weather = document.getElementById('sel-weather').value;
+  updateEnvironmentVisuals();
+  saveGame();
+}
+
+/* タイトル＆キャラ作成 */
+function openCharCreate() {
+  AudioEngine.init();
+  AudioEngine.seClick();
+  document.getElementById('screen-title').classList.add('hidden');
+  document.getElementById('screen-create').classList.remove('hidden');
+  document.getElementById('screen-create').classList.add('flex');
+}
+function backToTitle() {
+  document.getElementById('screen-create').classList.add('hidden');
+  document.getElementById('screen-create').classList.remove('flex');
+  document.getElementById('screen-title').classList.remove('hidden');
+}
+function startNewGame() {
+  state.playerName = document.getElementById('input-player-name').value.trim() || 'そら';
+  state.islandName = document.getElementById('input-island-name').value.trim() || 'ほっこり島';
+  playerHairMesh.material.color.set(state.hairColor);
+  playerShirtMesh.material.color.set(state.shirtColor);
+  document.getElementById('screen-create').classList.add('hidden');
+  document.getElementById('screen-hud').classList.remove('hidden');
+  isGameRunning = true;
+  AudioEngine.init();
+  AudioEngine.seGet();
+  updateEnvironmentVisuals();
+  renderPlacedItems();
+  saveGame();
+  showToast(`ようこそ、${state.islandName}へ！`);
+}
+function continueGame() {
+  AudioEngine.init();
+  AudioEngine.seClick();
+  playerHairMesh.material.color.set(state.hairColor);
+  playerShirtMesh.material.color.set(state.shirtColor);
+  playerGroup.position.set(state.pos.x || 0, 0, state.pos.z || 6);
+  document.getElementById('screen-title').classList.add('hidden');
+  document.getElementById('screen-hud').classList.remove('hidden');
+  isGameRunning = true;
+  updateEnvironmentVisuals();
+  renderPlacedItems();
+  showToast(`おかえり、${state.playerName}！`);
+}
+
+/* 仮想ジョイスティック */
+function initJoystick() {
+  const zone = document.getElementById('joystick-zone');
+  const knob = document.getElementById('joystick-knob');
+  let active = false, origin = { x:0, y:0 };
+
+  const start = (cx, cy) => {
+    active = true;
+    const rect = zone.getBoundingClientRect();
+    origin = { x: rect.left + rect.width/2, y: rect.top + rect.height/2 };
+  };
+  const move = (cx, cy) => {
+    if (!active) return;
+    let dx = cx - origin.x;
+    let dy = cy - origin.y;
+    const dist = Math.hypot(dx, dy);
+    const max = 42;
+    if (dist > max) { dx = dx / dist * max; dy = dy / dist * max; }
+    knob.style.transform = `translate(${dx}px, ${dy}px)`;
+    moveInput = { x: dx / max, y: dy / max };
+  };
+  const end = () => {
+    active = false;
+    knob.style.transform = 'translate(0px, 0px)';
+    moveInput = { x: 0, y: 0 };
+  };
+
+  zone.addEventListener('touchstart', e => { e.preventDefault(); start(e.touches[0].clientX, e.touches[0].clientY); });
+  zone.addEventListener('touchmove',  e => { e.preventDefault(); move(e.touches[0].clientX, e.touches[0].clientY); });
+  zone.addEventListener('touchend', end);
+  zone.addEventListener('mousedown', e => start(e.clientX, e.clientY));
+  window.addEventListener('mousemove', e => move(e.clientX, e.clientY));
+  window.addEventListener('mouseup', end);
+}
+
+/* 起動時セットアップ */
+window.onload = () => {
+  initThree();
+  initJoystick();
+
+  // カラーパレット生成
+  const hairs = ['#5C3A21','#2B2118','#D4A373','#E07A5F','#6C757D'];
+  const shirts = ['#72D5A8','#FF8FAB','#6EC6FF','#FFE066','#B892FF'];
+  const hBox = document.getElementById('hair-colors');
+  hairs.forEach(c => {
+    const b = document.createElement('button');
+    b.className = 'w-9 h-9 rounded-full border-3 border-white shadow';
+    b.style.background = c;
+    b.onclick = () => { state.hairColor = c; AudioEngine.seClick(); };
+    hBox.appendChild(b);
+  });
+  const sBox = document.getElementById('shirt-colors');
+  shirts.forEach(c => {
+    const b = document.createElement('button');
+    b.className = 'w-9 h-9 rounded-full border-3 border-white shadow';
+    b.style.background = c;
+    b.onclick = () => { state.shirtColor = c; AudioEngine.seClick(); };
+    sBox.appendChild(b);
+  });
+
+  if (loadGame()) {
+    document.getElementById('btn-continue').classList.remove('hidden');
+  }
+
+  // キーボード操作サポート
+  window.addEventListener('keydown', e => {
+    keysPressed[e.key] = true;
+    if (e.key === ' ' || e.key === 'Enter') performAction();
+  });
+  window.addEventListener('keyup', e => { keysPressed[e.key] = false; });
+
+  // 1分ごとに時間表示更新 & オートセーブ
+  setInterval(() => { if (isGameRunning) { updateEnvironmentVisuals(); saveGame(); } }, 60000);
+
+  animate();
+};
+</script>
+</body>
+</html>
